@@ -12,6 +12,8 @@ dtb-y += $(addsuffix .dtb, $(notdir $(subst $\",,$(CONFIG_BUILD_ARM64_APPENDED_D
 endif
 
 ifeq ($(strip $(CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE)), y)
+dtb-$(CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE) += k69v1_64.dtbo
+dtb-$(CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE) += k69v1_64_cpday3.dtbo
 dtb-y += $(addsuffix .dtbo, $(notdir $(subst $\",,$(CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES))))
 endif
 
