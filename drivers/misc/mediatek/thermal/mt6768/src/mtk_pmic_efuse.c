@@ -117,6 +117,8 @@ static __s32 tsbuck3_raw_to_temp(__u32 ret)
 
 static void mtktspmic_read_efuse(void)
 {
+	mtktspmic_info("[pmic_debug]  SKIPPED for bring-up\n");
+	return;
 	mtktspmic_info("[pmic_debug]  start\n");
 	g_adc_cali_en = pmic_get_register_value(PMIC_AUXADC_EFUSE_ADC_CALI_EN);
 	g_degc_cali = pmic_get_register_value(PMIC_AUXADC_EFUSE_DEGC_CALI);

@@ -3806,8 +3806,12 @@ int primary_display_init(char *lcm_name, unsigned int lcm_fps,
 	DISPCHECK("%s begin lcm=%s, inited=%d\n",
 		__func__, lcm_name, is_lcm_inited);
 
+	pr_info("PDBG: lcm_name=[%s] inited=%d\n", lcm_name ? lcm_name : "(null)", is_lcm_inited);
+	pr_info("PDBG: enter primary_display_init\n");
 	dprec_init();
+	pr_info("PDBG: dprec_init done\n");
 	dpmgr_init();
+	pr_info("PDBG: dpmgr_init done\n");
 #ifdef CONFIG_MTK_MT6382_BDG
 	bdg_first_init();
 #endif
@@ -3822,6 +3826,7 @@ int primary_display_init(char *lcm_name, unsigned int lcm_fps,
 	init_cmdq_slots(&(pgc->dsi_vfp_line), 1, 0);
 	init_cmdq_slots(&(pgc->night_light_params), 17, 0);
 	init_cmdq_slots(&(pgc->ovl_dummy_info), OVL_NUM, 0);
+	pr_info("PDBG: cmdq slots done\n");
 #ifdef CONFIG_MTK_HIGH_FRAME_RATE
 	/*DynFPS*/
 	init_cmdq_slots(&(pgc->config_id_slot), 1, 0);
@@ -3866,9 +3871,11 @@ int primary_display_init(char *lcm_name, unsigned int lcm_fps,
 
 	_primary_path_lock(__func__);
 
+	pr_info("PDBG: before path lock\n");
 	/* Part1: LCM */
 	pgc->plcm = disp_lcm_probe(lcm_name, LCM_INTERFACE_NOTDEFINED,
 		is_lcm_inited);
+	pr_info("PDBG: lcm_probe ret=%p\n", pgc->plcm);
 	if (unlikely(pgc->plcm == NULL)) {
 		DISPDBG("disp_lcm_probe returns null\n");
 		ret = DISP_STATUS_ERROR;
@@ -3882,7 +3889,9 @@ int primary_display_init(char *lcm_name, unsigned int lcm_fps,
 		//prize-lixuefeng-20150512-end
 	}
 
+	pr_info("PDBG: get_params start\n");
 	lcm_param = disp_lcm_get_params(pgc->plcm);
+	pr_info("PDBG: get_params done\n");
 	if (unlikely(lcm_param == NULL)) {
 		DISPERR("get lcm params FAILED\n");
 		ret = DISP_STATUS_ERROR;
@@ -3894,6 +3903,7 @@ int primary_display_init(char *lcm_name, unsigned int lcm_fps,
 
 	/* Part2: CMDQ */
 	if (use_cmdq) {
+		pr_info("PDBG: cmdq register begin\n");
 		ret = cmdqCoreRegisterCB(CMDQ_GROUP_DISP,
 			(CmdqClockOnCB)cmdqDdpClockOn,
 			(CmdqDumpInfoCB)cmdqDdpDumpInfo,
