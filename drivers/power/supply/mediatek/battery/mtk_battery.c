@@ -466,10 +466,23 @@ static int battery_get_property(struct power_supply *psy,
 		if (b_ischarging == false)
 			fgcurrent = 0 - fgcurrent;
 
-		val->intval = fgcurrent * 100;
+		/* fgauge_read_current() (PMIC FG, e.g. mt6357_gauge.c) returns
+		 * milliamps: its own trace prints "current(charging) = %d mA",
+		 * and time_to_full_now below divides remain_mah by fgcurrent,
+		 * which only balances if fgcurrent is mA. sysfs/Android want
+		 * microamps, so the scale is 1000, not 100.
+		 *
+		 * The vendor used *100 here, i.e. 10x too small. Besides being
+		 * visibly wrong, it keeps the value inside the band that
+		 * userspace heuristics (AnTuTu et al.) read as "mA", so a
+		 * 0.25 A taper got displayed as "24 A / 105 W". Scaling to real
+		 * microamps puts the value back in the expected range.
+		 */
+		val->intval = fgcurrent * 1000;
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_AVG:
-		val->intval = battery_get_bat_avg_current() * 100;
+		/* gauge_get_average_current() is mA as well (same hw path). */
+		val->intval = battery_get_bat_avg_current() * 1000;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL:
 		val->intval =
@@ -544,9 +557,15 @@ static int battery_get_property(struct power_supply *psy,
 			int q_max_mah = 0;
 			int q_max_uah = 0;
 
+			/* q_max is already in mAh: CHARGE_FULL above uses
+			 * q_max * 1000 and yields 2946 mAh, which matches the
+			 * real 2940 mAh pack. The extra / 10 here made
+			 * charge_full_design 294 mAh (10x low), which shows up
+			 * as a nonsense design capacity / battery health.
+			 */
 			q_max_mah =
 				fg_table_cust_data.fg_profile[
-				gm.battery_id].q_max / 10;
+				gm.battery_id].q_max;
 
 			q_max_uah = q_max_mah * 1000;
 			if (q_max_uah <= 100000) {
