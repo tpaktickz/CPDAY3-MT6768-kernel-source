@@ -37,7 +37,7 @@
 # Software") have been modified by MediaTek Inc. All revisions are subject to
 # any receiver's applicable license agreements with MediaTek Inc.
 
-import ConfigParser
+import configparser as ConfigParser
 import string
 import xml.dom.minidom
 from itertools import dropwhile
@@ -45,7 +45,7 @@ import re
 
 from utility import util
 from utility.util import sorted_key
-from ModuleObj import ModuleObj
+from .ModuleObj import ModuleObj
 from data.Md1EintData import Md1EintData
 from utility.util import LogLevel
 
@@ -57,7 +57,7 @@ class Md1EintObj(ModuleObj):
 
     def get_cfgInfo(self):
         # ConfigParser accept ":" and "=", so SRC_PIN will be treated specially
-        cp = ConfigParser.ConfigParser(allow_no_value=True)
+        cp = ConfigParser.ConfigParser(allow_no_value=True, strict=False)
         cp.read(ModuleObj.get_figPath())
 
         if cp.has_option('Chip Type', 'MD1_EINT_SRC_PIN'):

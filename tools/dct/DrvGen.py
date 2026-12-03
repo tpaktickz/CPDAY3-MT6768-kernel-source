@@ -42,11 +42,33 @@ import getopt
 import traceback
 import subprocess
 import xml.dom.minidom
+import builtins
+if not hasattr(builtins, 'cmp'):
+    builtins.cmp = lambda a, b: (a > b) - (a < b)
+for _n, _t in (('unicode', str), ('basestring', str), ('long', int), ('xrange', range)):
+    if not hasattr(builtins, _n):
+        setattr(builtins, _n, _t)
+
+import string as _string
+if not hasattr(_string, 'atoi'):
+    def _py3_atoi(s, base=10):
+        return int(s, base)
+    _string.atoi = _py3_atoi
 
 sys.dont_write_bytecode = True
 
+try:
+    cmp
+except NameError:
+    def cmp(a, b):
+        return (a > b) - (a < b)
+
 sys.path.append('.')
 sys.path.append('..')
+_d = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(_d)
+sys.path.append(os.path.join(_d, 'obj'))
+sys.path.append(os.path.join(_d, 'utility'))
 
 from obj.ChipObj import ChipObj
 from obj.ChipObj import MT6797
@@ -72,7 +94,7 @@ from utility.util import LogLevel
 from utility.util import log
 
 def usage():
-    print '''
+    print('''
 usage: DrvGen [dws_path] [file_path] [log_path] [paras]...
 
 options and arguments:
@@ -81,7 +103,7 @@ dws_path    :    dws file path
 file_path   :    where you want to put generated files
 log_path    :    where to store the log files
 paras        :    parameter for generate wanted file
-'''
+''')
 
 def is_oldDws(path, gen_spec):
     if not os.path.exists(path):
@@ -90,7 +112,7 @@ def is_oldDws(path, gen_spec):
 
     try:
         root = xml.dom.minidom.parse(dws_path)
-    except Exception, e:
+    except Exception as e:
         log(LogLevel.warn, '%s is not xml format, try to use old DCT!' %(dws_path))
         if len(gen_spec) == 0:
             log(LogLevel.warn, 'Please use old DCT UI to gen all files!')
