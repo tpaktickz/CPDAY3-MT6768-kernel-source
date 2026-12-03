@@ -460,7 +460,13 @@ static int aw35615_probe(struct i2c_client *client, const struct i2c_device_id *
 
 	snprintf(buf, 50, "type_c_port%d", chip->port.PortID);
 	strcpy((char *)typec_desc->name, buf);
-	typec_desc->role_def = TYPEC_ROLE_TRY_SNK;
+	/* tcpc_desc.role_def is zero based (SNK, SRC, DRP, Try.SRC, Try.SNK),
+	 * while TYPEC_ROLE_* is one based (UNKNOWN == 0); tcpci_core adds the
+	 * offset when it calls tcpc_typec_init(). Passing the TYPEC_ROLE_*
+	 * value directly made it 6 (TYPEC_ROLE_NR), which the core rejects with
+	 * "Wrong TypeC-Role" and leaves the TypeC state machine disabled.
+	 */
+	typec_desc->role_def = TYPEC_ROLE_TRY_SNK - 1;
 	typec_desc->rp_lvl = TYPEC_CC_RP_1_5;
 	chip->tcpc_desc = typec_desc;
 
