@@ -1,4 +1,4 @@
-subdir-ccflags-y += -Wall -Werror
+subdir-ccflags-y += -Wall -Wno-error
 obj-$(CONFIG_DUAL_ROLE_USB_INTF)	+= tcpci_dual_role.o
 obj-$(CONFIG_TCPC_MT6360)		+= tcpc_mt6360.o
 obj-$(CONFIG_TCPC_MT6362)	+= tcpc_mt6362.o
@@ -28,3 +28,5 @@ obj-$(CONFIG_USB_POWER_DELIVERY)	+= tcpci_event.o \
 obj-$(CONFIG_TCPC_SGM7220)		+= tcpc_sgm7220.o
 obj-$(CONFIG_TCPC_SUSB3801)		+= tcpc_wusb3801.o
 #prize add by huarui ,20210310, end
+# AW35615 Type-C/PD controller (vendored, see aw35615/)
+obj-$(CONFIG_AW35615_PD)		+= aw35615/

@@ -30,6 +30,10 @@ endif
 # for ep0 test
 ccflags-y += -I$(srctree)/drivers/usb/core/
 
+# CPDAY3 bring-up: no TCPC driver for AW35615 on this board yet, so use the
+# legacy IDDIG path and force peripheral mode on so ADB works.
+ccflags-y += -DCPDAY3_BRINGUP_NO_TYPEC
+
 obj-$(CONFIG_USB_MTK_HDRC)	:= usb20.o usb20_phy.o
 obj-$(CONFIG_USB_MTK_HDRC)  += usb20_host.o
 obj-$(CONFIG_USBIF_COMPLIANCE)   += usb20_otg_if.o

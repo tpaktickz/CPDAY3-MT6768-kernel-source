@@ -1758,6 +1758,9 @@ static int mt_usb_probe(struct platform_device *pdev)
 	}
 #endif
 	DBG(0, "USB probe done!\n");
+#ifdef CPDAY3_BRINGUP_FORCE_USB
+	musb_force_on = 1;
+#endif
 
 #if defined(FPGA_PLATFORM) || defined(FOR_BRING_UP)
 	musb_force_on = 1;

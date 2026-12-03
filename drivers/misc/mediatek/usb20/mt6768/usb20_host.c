@@ -36,7 +36,7 @@ static struct delayed_work register_otg_work;
 static int otg_tcp_notifier_call(struct notifier_block *nb,
 		unsigned long event, void *data);
 #define TCPC_OTG_DEV_NAME "type_c_port0"
-static void do_register_otg_work(struct work_struct *data)
+static void __maybe_unused do_register_otg_work(struct work_struct *data)
 {
 #define REGISTER_OTG_WORK_DELAY 500
 	static int ret;
@@ -772,7 +772,12 @@ void mt_usb_otg_init(struct musb *musb)
 	ktime_start = ktime_get();
 
 	/* CONNECTION MANAGEMENT*/
-#ifdef CONFIG_MTK_USB_TYPEC
+#ifdef CPDAY3_BRINGUP_NO_TYPEC
+	/* CPDAY3 bring-up: no TCPC driver yet, use legacy IDDIG path */
+	DBG(0, "host controlled by IDDIG (bring-up, no TCPC)\n");
+	iddig_int_init();
+	vbus_control = 1;
+#elif defined(CONFIG_MTK_USB_TYPEC)
 	DBG(0, "host controlled by TYPEC\n");
 	typec_control = 1;
 #ifdef CONFIG_TCPC_CLASS

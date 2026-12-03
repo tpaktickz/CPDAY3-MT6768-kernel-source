@@ -98,3 +98,4 @@ config TCPC_SUSB3801
 	help
 	  Say Y to enable
 #prize add by huarui ,20210310, end
+source "drivers/misc/mediatek/typec/tcpc/aw35615/Kconfig"
