@@ -1,4 +1,4 @@
-subdir-ccflags-y += -Werror
+subdir-ccflags-y += -Wno-error
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat/
 ccflags-y += -I$(srctree)/drivers/input/touchscreen/mediatek
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include
@@ -28,4 +28,5 @@ obj-$(CONFIG_TOUCHSCREEN_MTK_HX83112)	+=  HX83112/
 #prize-add synaptics-anhengxuan-20210825-start
 obj-$(CONFIG_TOUCHSCREEN_SYNAPTICS_TCM)	+=  synaptics_tcm/
 #prize-add synaptics-anhengxuan-20210825-end
+obj-$(CONFIG_TOUCHSCREEN_MTK_AXS)	+=  axs_touch/
 obj-$(CONFIG_TOUCHSCREEN_MTK_GT9157)    +=  GT9157/

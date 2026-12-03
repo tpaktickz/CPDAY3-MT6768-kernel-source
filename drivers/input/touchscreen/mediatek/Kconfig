@@ -212,6 +212,11 @@ config TOUCHSCREEN_SYNAPTICS_TCM
 
 source "drivers/input/touchscreen/mediatek/synaptics_tcm/Kconfig"
 #prize-add synaptics-anhengxuan-20210825-end
+config TOUCHSCREEN_MTK_AXS
+	bool "AXS15260 for Mediatek package"
+	help
+	  Say Y here if you have AXS15260 touch panel (CPDAY3).
+
 config TOUCHSCREEN_MTK_GT9157
 	bool "GT9157 for Mediatek package"
 	help
