@@ -909,6 +909,9 @@ void print_curfunc_info(void){
  */
 void set_wireless_disable_flag(bool flag)
 {
+	if (!READ_ONCE(mte))
+		return;
+
 	mte->full_bat_disable_wireless = flag;
 	pr_info("%s: flag = %d\n", __func__, flag);
 }
@@ -1175,6 +1178,10 @@ static const struct of_device_id match_table[] = {
 
 int get_MT5725_status(void){
    vuc chipid;
+
+   if (!READ_ONCE(mte))
+      return -1;
+
    chipid.value =0;
 
    if(gpio_get_value(mte->statu_gpio)){
@@ -1203,6 +1210,9 @@ void wireless_power_charge_complete(void)
     u8 cmd_buff[2] = {0x00,0x01};
     int ret;
 
+    if (!READ_ONCE(mte))
+        return;
+
     ret = MT5725_write_buffer(mte, 0x0040, ask_buff, 2);
     pr_info("%s: MT5725_write_buffer  0x0040 ret =%d\n", __func__, ret);
  
@@ -1221,6 +1231,9 @@ EXPORT_SYMBOL(check_wireless_charge_status);
 
 
 int reset_mt5725_info(void){
+	if (!READ_ONCE(mte))
+		return -ENODEV;
+
 	mte->wireless_max_power =0;
 	mte->charge_protocol = PROTOCOL_UNKNOWN;
 	mte->input_current = 0;
@@ -1233,6 +1246,9 @@ EXPORT_SYMBOL(reset_mt5725_info);
 
 
 int get_wireless_charge_current(struct charger_data *pdata){
+	if (!READ_ONCE(mte))
+		return -ENODEV;
+
 	pdata->input_current_limit = mte->input_current;
 	pdata->charging_current_limit = mte->charge_current;
 	pr_info("[%s] input_current =  %d,charge_current = %d\n", __func__,mte->input_current,mte->charge_current);
@@ -1399,6 +1415,9 @@ static int MT5725_parse_dt(struct i2c_client *client, struct MT5725_dev *mt5725)
 int turn_off_5725(int en){
 	int ret =0;
 
+	if (!READ_ONCE(mte))
+		return -ENODEV;
+
 /* Prize HanJiuping added 20210706 for GIGASET customized charge restriction feature start */
 #if defined(CONFIG_PRIZE_GIGASET_CHARGE_RESTRICTION)
 	/* If the flag is set, turning wireless on would be ignored */
@@ -1441,7 +1460,10 @@ EXPORT_SYMBOL(turn_off_5725);
 int set_otg_gpio(int en){
 
 	int ret =0;
-	
+
+	if (!READ_ONCE(mte))
+		return -ENODEV;
+
 	if (mte->one_pin_ctl){
 		if (gpio_is_valid(mte->otgen_gpio)){
 			if (en){

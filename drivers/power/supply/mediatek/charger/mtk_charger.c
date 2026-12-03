@@ -2305,6 +2305,42 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 					TA_AC_CHARGING_CURRENT;
 	}
 
+#ifdef CONFIG_CHARGER_UPM6910
+	/*
+	 * CPDAY3 5V/3A bring-up.
+	 *
+	 * Stock reaches 5 V / 3 A through the AW35615 Type-C path: the TCPC
+	 * reports TYPEC_RP_LEVEL == 3000, so swchg_select_charging_current_limit()
+	 * takes the is_typec_adapter() branch and programs iindpm/ichg 3000 mA
+	 * (stock dmesg: "[pd_get_cap] ... mv:[5000,5000] 3000" then
+	 * "upm6910_set_input_current_limit: iindpm:3000mA").
+	 *
+	 * This kernel still boots on the legacy IDDIG USB path (no TCPC), so that
+	 * branch never runs and the ODM board values (1.4 A for AC and
+	 * non-standard) keep the charger at ~4 W.  Use the same 5 V / 3 A level
+	 * here instead.  The UPM6910 VINDPM/AICL loop still trims the input
+	 * current when the adapter cannot supply 3 A, so a 5 V/1 A or 5 V/2 A
+	 * wall charger simply settles below the limit instead of browning out.
+	 *
+	 * STANDARD_HOST keeps the USB budget; a plain PC port must stay at
+	 * 500 mA for USB/ADB stability.
+	 */
+	info->data.ac_charger_current = 3000000;
+	info->data.ac_charger_input_current = 3000000;
+	info->data.ta_ac_charger_current = 3000000;
+	/* Without the TCPC the PMIC cannot run BC1.2, so a wall charger is
+	 * reported as NONSTANDARD_CHARGER (chr_type 3) and only this bucket
+	 * is used.  Keep it at the same 5 V/3 A level; AICL/VINDPM still
+	 * trims the draw when the adapter cannot deliver 3 A.
+	 */
+	info->data.non_std_ac_charger_current = 3000000;
+	chr_err("cpday3 fast charge: ac %d/%d non_std %d ta %d uA\n",
+		info->data.ac_charger_current,
+		info->data.ac_charger_input_current,
+		info->data.non_std_ac_charger_current,
+		info->data.ta_ac_charger_current);
+#endif
+
 	/* sw jeita */
 	if (of_property_read_u32(np, "jeita_temp_above_t4_cv", &val) >= 0)
 		info->data.jeita_temp_above_t4_cv = val;

@@ -119,7 +119,7 @@ config CHARGER_RT9465
 
 config CHARGER_RT9458
 	bool "Charger Driver for Richtek RT9458 Charger IC"
-	depends on MTK_SWCHR_SUPPORT
+	depends on MTK_CHARGER
 	help
 	  Say Y to enable
 	  Richtek RT9458 driver.
@@ -129,7 +129,7 @@ config CHARGER_RT9458
 config CHARGER_RT9466
 	bool "Charger Driver for Richtek RT9466 Charger IC"
 	default n
-	depends on MTK_SWCHR_SUPPORT
+	depends on MTK_CHARGER
 	help
 	  Say Yes to enable
 	  Say No to disable
@@ -205,11 +205,18 @@ config MTK_CHARGER_UNLIMITED
 
 config CHARGER_HL7005
 	bool "Charger Driver for Halo HL7005 Charger IC"
-	depends on MTK_SWCHR_SUPPORT
+	depends on MTK_CHARGER
 	help
 	  Say Y to enable
 	  Halo HL7005 driver.
 	  It depends on config MTK_SWCHR_SUPPORT.
+
+config CHARGER_UPM6910
+	bool "CHARGER_UPM6910"
+	depends on MTK_CHARGER
+	help
+	  Say Y to enable the Unisemipower UPM6910D switch charger
+	  driver (CPDAY3 primary charger).
 
 config CHARGER_BQ25601
 	bool "CHARGER_BQ25601"
