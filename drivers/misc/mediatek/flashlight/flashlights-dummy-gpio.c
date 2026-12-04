@@ -44,18 +44,35 @@
 
 /* define mutex and work queue */
 static DEFINE_MUTEX(dummy_mutex);
-static struct work_struct dummy_work;
 
-/* define pinctrl */
-/* TODO: define pinctrl */
-#define DUMMY_PINCTRL_PIN_XXX 0
-#define DUMMY_PINCTRL_PINSTATE_LOW 0
-#define DUMMY_PINCTRL_PINSTATE_HIGH 1
-#define DUMMY_PINCTRL_STATE_XXX_HIGH "xxx_high"
-#define DUMMY_PINCTRL_STATE_XXX_LOW  "xxx_low"
+/* define pinctrl
+ *
+ * The board drives two LEDs from GPIOs: the main LED has a strobe line and a
+ * mode line (torch or flash current), the secondary LED has a strobe line
+ * only. The pin names match the flashlights_dummy_gpio node in the DTB.
+ */
+#define DUMMY_CHANNEL_MAIN	0
+#define DUMMY_CHANNEL_SUB	1
+#define DUMMY_CHANNEL_NUM	2
+
+#define DUMMY_PINCTRL_PIN_MAIN_STROBE	0
+#define DUMMY_PINCTRL_PIN_MAIN_MODE	1
+#define DUMMY_PINCTRL_PIN_SUB_STROBE	2
+#define DUMMY_PINCTRL_PINSTATE_LOW	0
+#define DUMMY_PINCTRL_PINSTATE_HIGH	1
+#define DUMMY_PINCTRL_STATE_MAIN_STROBE_HIGH	"flash0_strobe_out_h"
+#define DUMMY_PINCTRL_STATE_MAIN_STROBE_LOW	"flash0_strobe_out_l"
+#define DUMMY_PINCTRL_STATE_MAIN_MODE_HIGH	"flash0_strobe_mode_h"
+#define DUMMY_PINCTRL_STATE_MAIN_MODE_LOW	"flash0_strobe_mode_l"
+#define DUMMY_PINCTRL_STATE_SUB_STROBE_HIGH	"flash1_strobe_out_h"
+#define DUMMY_PINCTRL_STATE_SUB_STROBE_LOW	"flash1_strobe_out_l"
 static struct pinctrl *dummy_pinctrl;
-static struct pinctrl_state *dummy_xxx_high;
-static struct pinctrl_state *dummy_xxx_low;
+static struct pinctrl_state *dummy_main_strobe_high;
+static struct pinctrl_state *dummy_main_strobe_low;
+static struct pinctrl_state *dummy_main_mode_high;
+static struct pinctrl_state *dummy_main_mode_low;
+static struct pinctrl_state *dummy_sub_strobe_high;
+static struct pinctrl_state *dummy_sub_strobe_low;
 
 /* define usage count */
 static int use_count;
@@ -70,6 +87,17 @@ struct dummy_platform_data {
 /******************************************************************************
  * Pinctrl configuration
  *****************************************************************************/
+static int dummy_pinctrl_lookup(struct pinctrl_state **state, const char *name)
+{
+	*state = pinctrl_lookup_state(dummy_pinctrl, name);
+	if (IS_ERR(*state)) {
+		pr_err("Failed to init (%s)\n", name);
+		return PTR_ERR(*state);
+	}
+
+	return 0;
+}
+
 static int dummy_pinctrl_init(struct platform_device *pdev)
 {
 	int ret = 0;
@@ -82,26 +110,43 @@ static int dummy_pinctrl_init(struct platform_device *pdev)
 		return ret;
 	}
 
-	/* TODO: Flashlight XXX pin initialization */
-	dummy_xxx_high = pinctrl_lookup_state(
-			dummy_pinctrl, DUMMY_PINCTRL_STATE_XXX_HIGH);
-	if (IS_ERR(dummy_xxx_high)) {
-		pr_err("Failed to init (%s)\n", DUMMY_PINCTRL_STATE_XXX_HIGH);
-		ret = PTR_ERR(dummy_xxx_high);
-	}
-	dummy_xxx_low = pinctrl_lookup_state(
-			dummy_pinctrl, DUMMY_PINCTRL_STATE_XXX_LOW);
-	if (IS_ERR(dummy_xxx_low)) {
-		pr_err("Failed to init (%s)\n", DUMMY_PINCTRL_STATE_XXX_LOW);
-		ret = PTR_ERR(dummy_xxx_low);
-	}
+	ret = dummy_pinctrl_lookup(
+			&dummy_main_strobe_high,
+			DUMMY_PINCTRL_STATE_MAIN_STROBE_HIGH);
+	if (ret)
+		return ret;
+	ret = dummy_pinctrl_lookup(
+			&dummy_main_strobe_low,
+			DUMMY_PINCTRL_STATE_MAIN_STROBE_LOW);
+	if (ret)
+		return ret;
+	ret = dummy_pinctrl_lookup(
+			&dummy_main_mode_high,
+			DUMMY_PINCTRL_STATE_MAIN_MODE_HIGH);
+	if (ret)
+		return ret;
+	ret = dummy_pinctrl_lookup(
+			&dummy_main_mode_low,
+			DUMMY_PINCTRL_STATE_MAIN_MODE_LOW);
+	if (ret)
+		return ret;
+	ret = dummy_pinctrl_lookup(
+			&dummy_sub_strobe_high,
+			DUMMY_PINCTRL_STATE_SUB_STROBE_HIGH);
+	if (ret)
+		return ret;
+	ret = dummy_pinctrl_lookup(
+			&dummy_sub_strobe_low,
+			DUMMY_PINCTRL_STATE_SUB_STROBE_LOW);
+	if (ret)
+		return ret;
 
 	return ret;
 }
 
 static int dummy_pinctrl_set(int pin, int state)
 {
-	int ret = 0;
+	struct pinctrl_state *pstate = NULL;
 
 	if (IS_ERR(dummy_pinctrl)) {
 		pr_err("pinctrl is not available\n");
@@ -109,94 +154,140 @@ static int dummy_pinctrl_set(int pin, int state)
 	}
 
 	switch (pin) {
-	case DUMMY_PINCTRL_PIN_XXX:
-		if (state == DUMMY_PINCTRL_PINSTATE_LOW &&
-				!IS_ERR(dummy_xxx_low))
-			pinctrl_select_state(dummy_pinctrl, dummy_xxx_low);
-		else if (state == DUMMY_PINCTRL_PINSTATE_HIGH &&
-				!IS_ERR(dummy_xxx_high))
-			pinctrl_select_state(dummy_pinctrl, dummy_xxx_high);
-		else
-			pr_err("set err, pin(%d) state(%d)\n", pin, state);
+	case DUMMY_PINCTRL_PIN_MAIN_STROBE:
+		pstate = (state == DUMMY_PINCTRL_PINSTATE_HIGH) ?
+			dummy_main_strobe_high : dummy_main_strobe_low;
+		break;
+	case DUMMY_PINCTRL_PIN_MAIN_MODE:
+		pstate = (state == DUMMY_PINCTRL_PINSTATE_HIGH) ?
+			dummy_main_mode_high : dummy_main_mode_low;
+		break;
+	case DUMMY_PINCTRL_PIN_SUB_STROBE:
+		pstate = (state == DUMMY_PINCTRL_PINSTATE_HIGH) ?
+			dummy_sub_strobe_high : dummy_sub_strobe_low;
 		break;
 	default:
 		pr_err("set err, pin(%d) state(%d)\n", pin, state);
-		break;
+		return -EINVAL;
 	}
+
+	if (IS_ERR(pstate)) {
+		pr_err("set err, pin(%d) state(%d)\n", pin, state);
+		return -EINVAL;
+	}
+
 	pr_debug("pin(%d) state(%d)\n", pin, state);
 
-	return ret;
+	return pinctrl_select_state(dummy_pinctrl, pstate);
 }
 
 
 /******************************************************************************
  * dummy operations
  *****************************************************************************/
-/* flashlight enable function */
-static int dummy_enable(void)
+/* level 0/1 selects the torch current, anything else the flash current */
+static int dummy_set_level(int channel, int level)
 {
-	int pin = 0, state = 0;
+	int state = (level > 1) ? DUMMY_PINCTRL_PINSTATE_HIGH :
+		DUMMY_PINCTRL_PINSTATE_LOW;
 
-	/* TODO: wrap enable function */
+	if (channel == DUMMY_CHANNEL_MAIN)
+		return dummy_pinctrl_set(DUMMY_PINCTRL_PIN_MAIN_MODE, state);
 
-	return dummy_pinctrl_set(pin, state);
+	return 0;
+}
+
+/* flashlight enable function */
+static int dummy_enable(int channel, int level)
+{
+	int ret = 0;
+
+	switch (channel) {
+	case DUMMY_CHANNEL_MAIN:
+		ret = dummy_set_level(channel, level);
+		if (ret)
+			return ret;
+		return dummy_pinctrl_set(
+				DUMMY_PINCTRL_PIN_MAIN_STROBE,
+				DUMMY_PINCTRL_PINSTATE_HIGH);
+	case DUMMY_CHANNEL_SUB:
+		return dummy_pinctrl_set(
+				DUMMY_PINCTRL_PIN_SUB_STROBE,
+				DUMMY_PINCTRL_PINSTATE_HIGH);
+	default:
+		return -EINVAL;
+	}
 }
 
 /* flashlight disable function */
-static int dummy_disable(void)
+static int dummy_disable(int channel)
 {
-	int pin = 0, state = 0;
-
-	/* TODO: wrap disable function */
-
-	return dummy_pinctrl_set(pin, state);
-}
-
-/* set flashlight level */
-static int dummy_set_level(int level)
-{
-	int pin = 0, state = 0;
-
-	/* TODO: wrap set level function */
-
-	return dummy_pinctrl_set(pin, state);
+	switch (channel) {
+	case DUMMY_CHANNEL_MAIN:
+		dummy_pinctrl_set(
+				DUMMY_PINCTRL_PIN_MAIN_MODE,
+				DUMMY_PINCTRL_PINSTATE_LOW);
+		return dummy_pinctrl_set(
+				DUMMY_PINCTRL_PIN_MAIN_STROBE,
+				DUMMY_PINCTRL_PINSTATE_LOW);
+	case DUMMY_CHANNEL_SUB:
+		return dummy_pinctrl_set(
+				DUMMY_PINCTRL_PIN_SUB_STROBE,
+				DUMMY_PINCTRL_PINSTATE_LOW);
+	default:
+		return -EINVAL;
+	}
 }
 
 /* flashlight init */
 static int dummy_init(void)
 {
-	int pin = 0, state = 0;
+	int ret = 0;
 
-	/* TODO: wrap init function */
+	ret = dummy_disable(DUMMY_CHANNEL_MAIN);
+	if (ret)
+		return ret;
 
-	return dummy_pinctrl_set(pin, state);
+	return dummy_disable(DUMMY_CHANNEL_SUB);
 }
 
 /* flashlight uninit */
 static int dummy_uninit(void)
 {
-	int pin = 0, state = 0;
-
-	/* TODO: wrap uninit function */
-
-	return dummy_pinctrl_set(pin, state);
+	return dummy_init();
 }
 
 /******************************************************************************
  * Timer and work queue
  *****************************************************************************/
-static struct hrtimer dummy_timer;
-static unsigned int dummy_timeout_ms;
+static struct hrtimer dummy_main_timer;
+static struct hrtimer dummy_sub_timer;
+static struct work_struct dummy_main_work;
+static struct work_struct dummy_sub_work;
+static unsigned int dummy_timeout_ms[DUMMY_CHANNEL_NUM];
+static int dummy_level[DUMMY_CHANNEL_NUM];
 
-static void dummy_work_disable(struct work_struct *data)
+static void dummy_main_work_func(struct work_struct *data)
 {
-	pr_debug("work queue callback\n");
-	dummy_disable();
+	pr_debug("main work queue callback\n");
+	dummy_disable(DUMMY_CHANNEL_MAIN);
 }
 
-static enum hrtimer_restart dummy_timer_func(struct hrtimer *timer)
+static void dummy_sub_work_func(struct work_struct *data)
 {
-	schedule_work(&dummy_work);
+	pr_debug("sub work queue callback\n");
+	dummy_disable(DUMMY_CHANNEL_SUB);
+}
+
+static enum hrtimer_restart dummy_main_timer_func(struct hrtimer *timer)
+{
+	schedule_work(&dummy_main_work);
+	return HRTIMER_NORESTART;
+}
+
+static enum hrtimer_restart dummy_sub_timer_func(struct hrtimer *timer)
+{
+	schedule_work(&dummy_sub_work);
 	return HRTIMER_NORESTART;
 }
 
@@ -207,6 +298,7 @@ static enum hrtimer_restart dummy_timer_func(struct hrtimer *timer)
 static int dummy_ioctl(unsigned int cmd, unsigned long arg)
 {
 	struct flashlight_dev_arg *fl_arg;
+	struct hrtimer *timer;
 	int channel;
 	ktime_t ktime;
 	unsigned int s;
@@ -215,34 +307,42 @@ static int dummy_ioctl(unsigned int cmd, unsigned long arg)
 	fl_arg = (struct flashlight_dev_arg *)arg;
 	channel = fl_arg->channel;
 
+	if (channel < 0 || channel >= DUMMY_CHANNEL_NUM) {
+		pr_err("invalid channel(%d)\n", channel);
+		return -EINVAL;
+	}
+
 	switch (cmd) {
 	case FLASH_IOC_SET_TIME_OUT_TIME_MS:
 		pr_debug("FLASH_IOC_SET_TIME_OUT_TIME_MS(%d): %d\n",
 				channel, (int)fl_arg->arg);
-		dummy_timeout_ms = fl_arg->arg;
+		dummy_timeout_ms[channel] = fl_arg->arg;
 		break;
 
 	case FLASH_IOC_SET_DUTY:
 		pr_debug("FLASH_IOC_SET_DUTY(%d): %d\n",
 				channel, (int)fl_arg->arg);
-		dummy_set_level(fl_arg->arg);
+		dummy_level[channel] = fl_arg->arg;
+		dummy_set_level(channel, fl_arg->arg);
 		break;
 
 	case FLASH_IOC_SET_ONOFF:
 		pr_debug("FLASH_IOC_SET_ONOFF(%d): %d\n",
 				channel, (int)fl_arg->arg);
+		timer = channel == DUMMY_CHANNEL_MAIN ?
+			&dummy_main_timer : &dummy_sub_timer;
 		if (fl_arg->arg == 1) {
-			if (dummy_timeout_ms) {
-				s = dummy_timeout_ms / 1000;
-				ns = dummy_timeout_ms % 1000 * 1000000;
+			if (dummy_timeout_ms[channel]) {
+				s = dummy_timeout_ms[channel] / 1000;
+				ns = dummy_timeout_ms[channel] % 1000 *
+					1000000;
 				ktime = ktime_set(s, ns);
-				hrtimer_start(&dummy_timer, ktime,
-						HRTIMER_MODE_REL);
+				hrtimer_start(timer, ktime, HRTIMER_MODE_REL);
 			}
-			dummy_enable();
+			dummy_enable(channel, dummy_level[channel]);
 		} else {
-			dummy_disable();
-			hrtimer_cancel(&dummy_timer);
+			dummy_disable(channel);
+			hrtimer_cancel(timer);
 		}
 		break;
 	default:
@@ -293,11 +393,10 @@ static int dummy_set_driver(int set)
 static ssize_t dummy_strobe_store(struct flashlight_arg arg)
 {
 	dummy_set_driver(1);
-	dummy_set_level(arg.level);
-	dummy_timeout_ms = 0;
-	dummy_enable();
+	dummy_set_level(arg.channel, arg.level);
+	dummy_enable(arg.channel, arg.level);
 	msleep(arg.dur);
-	dummy_disable();
+	dummy_disable(arg.channel);
 	dummy_set_driver(0);
 
 	return 0;
@@ -409,12 +508,16 @@ static int dummy_probe(struct platform_device *pdev)
 	}
 
 	/* init work queue */
-	INIT_WORK(&dummy_work, dummy_work_disable);
+	INIT_WORK(&dummy_main_work, dummy_main_work_func);
+	INIT_WORK(&dummy_sub_work, dummy_sub_work_func);
 
 	/* init timer */
-	hrtimer_init(&dummy_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	dummy_timer.function = dummy_timer_func;
-	dummy_timeout_ms = 100;
+	hrtimer_init(&dummy_main_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+	dummy_main_timer.function = dummy_main_timer_func;
+	hrtimer_init(&dummy_sub_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+	dummy_sub_timer.function = dummy_sub_timer_func;
+	dummy_timeout_ms[DUMMY_CHANNEL_MAIN] = 100;
+	dummy_timeout_ms[DUMMY_CHANNEL_SUB] = 100;
 
 	/* init chip hw */
 	dummy_chip_init();
@@ -463,7 +566,8 @@ static int dummy_remove(struct platform_device *pdev)
 		flashlight_dev_unregister(DUMMY_NAME);
 
 	/* flush work queue */
-	flush_work(&dummy_work);
+	flush_work(&dummy_main_work);
+	flush_work(&dummy_sub_work);
 
 	pr_debug("Remove done.\n");
 
@@ -540,4 +644,3 @@ module_exit(flashlight_dummy_exit);
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("Simon Wang <Simon-TCH.Wang@mediatek.com>");
 MODULE_DESCRIPTION("MTK Flashlight DUMMY GPIO Driver");
-
