@@ -525,12 +525,13 @@ static kal_uint32 return_sensor_id(void)
 	kal_uint32 hi, lo;
 
 	/* 与原厂固件 open() 的探测序列一致（0xffffff8523ce78ac..78e0）：
-	 *   hi = read(0x0000);  lo = read(0x0100);
+	 *   hi = read(0x0000);  lo = read(0x0001);
 	 *   id = (hi << 8) | lo;  期望 0x0091
-	 * 注意这里不是 imx258 的"写 0x0000 当模式寄存器"逻辑。
+	 * 反汇编里的 w27=0x100 是寄存器 0x0001 的字节序编码（strh 小端），
+	 * 原厂实机 i2c 抓包读的也是 0x0000/0x0001，不是 0x0100。
 	 */
 	hi = read_cmos_sensor(0x0000);
-	lo = read_cmos_sensor(0x0100);
+	lo = read_cmos_sensor(0x0001);
 
 	return ((hi & 0xFF) << 8) | (lo & 0xFF);
 }
