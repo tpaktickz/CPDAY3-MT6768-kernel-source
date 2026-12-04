@@ -66,6 +66,13 @@ static DEFINE_MUTEX(dummy_mutex);
 #define DUMMY_PINCTRL_STATE_MAIN_MODE_LOW	"flash0_strobe_mode_l"
 #define DUMMY_PINCTRL_STATE_SUB_STROBE_HIGH	"flash1_strobe_out_h"
 #define DUMMY_PINCTRL_STATE_SUB_STROBE_LOW	"flash1_strobe_out_l"
+
+/* level 0..MAX_TORCH_DUTY drives the torch current, the last level the
+ * flash current; the hardware itself has no timer, the driver does it.
+ */
+#define DUMMY_MAX_TORCH_DUTY	1
+#define DUMMY_DUTY_NUM		2
+#define DUMMY_HW_TIMEOUT_MS	400
 static struct pinctrl *dummy_pinctrl;
 static struct pinctrl_state *dummy_main_strobe_high;
 static struct pinctrl_state *dummy_main_strobe_low;
@@ -266,6 +273,7 @@ static struct work_struct dummy_main_work;
 static struct work_struct dummy_sub_work;
 static unsigned int dummy_timeout_ms[DUMMY_CHANNEL_NUM];
 static int dummy_level[DUMMY_CHANNEL_NUM];
+static unsigned int dummy_scenario[DUMMY_CHANNEL_NUM];
 
 static void dummy_main_work_func(struct work_struct *data)
 {
@@ -345,6 +353,39 @@ static int dummy_ioctl(unsigned int cmd, unsigned long arg)
 			hrtimer_cancel(timer);
 		}
 		break;
+
+	/* The HAL checks the driver before it fires the strobe, so these
+	 * queries have to be answered.  A GPIO strobe has no way to report a
+	 * fault and no current control; report "healthy" and the two levels
+	 * this driver actually implements (torch, flash).
+	 */
+	case FLASH_IOC_SET_SCENARIO:
+		pr_debug("FLASH_IOC_SET_SCENARIO(%d): %d\n",
+				channel, (int)fl_arg->arg);
+		dummy_scenario[channel] = fl_arg->arg;
+		break;
+
+	case FLASH_IOC_GET_HW_FAULT:
+	case FLASH_IOC_GET_HW_FAULT2:
+		fl_arg->arg = 0;
+		break;
+
+	case FLASH_IOC_GET_HW_TIMEOUT:
+		fl_arg->arg = DUMMY_HW_TIMEOUT_MS;
+		break;
+
+	case FLASH_IOC_GET_DUTY_NUMBER:
+		fl_arg->arg = DUMMY_DUTY_NUM;
+		break;
+
+	case FLASH_IOC_GET_MAX_TORCH_DUTY:
+		fl_arg->arg = DUMMY_MAX_TORCH_DUTY;
+		break;
+
+	case FLASH_IOC_GET_DUTY_CURRENT:
+		fl_arg->arg = dummy_level[channel] > DUMMY_MAX_TORCH_DUTY;
+		break;
+
 	default:
 		pr_info("No such command and arg(%d): (%d, %d)\n",
 				channel, _IOC_NR(cmd), (int)fl_arg->arg);
