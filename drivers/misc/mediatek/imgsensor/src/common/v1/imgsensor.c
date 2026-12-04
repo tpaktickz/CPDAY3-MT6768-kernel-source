@@ -12,6 +12,7 @@
  */
 #include "imgsensor_cfg_table.h"
 #include <linux/platform_device.h>
+#include <linux/i2c.h>
 #include <linux/delay.h>
 #include <linux/cdev.h>
 #include <linux/uaccess.h>
@@ -451,6 +452,46 @@ imgsensor_sensor_close(struct IMGSENSOR_SENSOR *psensor)
 /************************************************************************
  * imgsensor_check_is_alive
  ************************************************************************/
+
+/* CPDAY3 bring-up: the HAL only knows s5k2l7/gc2375 here, so whatever sits
+ * on the back camera bus is never identified.  Probe every plausible sensor
+ * address on i2c-2/i2c-4 while the camera rails are up and print the ACK
+ * result.  Remove once the module is identified.
+ */
+static void cpday3_cam_i2c_scan(const char *tag)
+{
+	static const u16 addrs[] = { 0x10, 0x20, 0x2d, 0x37, 0x5a, 0x6e };
+	struct i2c_adapter *adap[2];
+	int i, j;
+
+	adap[0] = i2c_get_adapter(2);
+	adap[1] = i2c_get_adapter(4);
+
+	for (i = 0; i < ARRAY_SIZE(addrs); i++) {
+		for (j = 0; j < 2; j++) {
+			u8 reg = 0x00, val = 0;
+			struct i2c_msg msg[2] = {
+				{ .addr = addrs[i], .flags = 0,
+				  .len = 1, .buf = &reg },
+				{ .addr = addrs[i], .flags = I2C_M_RD,
+				  .len = 1, .buf = &val },
+			};
+			int rc;
+
+			if (!adap[j])
+				continue;
+			rc = i2c_transfer(adap[j], msg, 2);
+			pr_info("cpday3 cam[%s]: i2c-%d 0x%02x -> %d val=0x%02x\n",
+				tag, j ? 4 : 2, addrs[i], rc, val);
+		}
+	}
+
+	if (adap[0])
+		i2c_put_adapter(adap[0]);
+	if (adap[1])
+		i2c_put_adapter(adap[1]);
+}
+
 static inline int imgsensor_check_is_alive(struct IMGSENSOR_SENSOR *psensor)
 {
 	struct IMGSENSOR_SENSOR_INST  *psensor_inst = &psensor->inst;
@@ -471,6 +512,10 @@ static inline int imgsensor_check_is_alive(struct IMGSENSOR_SENSOR *psensor)
 			SENSOR_FEATURE_CHECK_SENSOR_ID,
 			(MUINT8 *)&sensorID,
 			&retLen);
+
+	/* probe while the rails are still up and the sensor has settled */
+	if (err == IMGSENSOR_RETURN_SUCCESS)
+		cpday3_cam_i2c_scan(psensor_inst->psensor_name);
 
 	if (sensorID == 0 || sensorID == 0xFFFFFFFF) {
 		pr_info("Fail to get sensor ID %x\n", sensorID);
