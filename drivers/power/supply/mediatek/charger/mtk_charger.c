@@ -2334,11 +2334,17 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 	 * trims the draw when the adapter cannot deliver 3 A.
 	 */
 	info->data.non_std_ac_charger_current = 3000000;
-	chr_err("cpday3 fast charge: ac %d/%d non_std %d ta %d uA\n",
+	/* The PD/PDC path charges the battery at pd_charger_current, which the
+	 * ODM set to 500 mA as well.  Once PD is up that value, not the AC
+	 * buckets above, decides ichg, so it has to be lifted too.
+	 */
+	info->data.pd_charger_current = 3000000;
+	chr_err("cpday3 fast charge: ac %d/%d non_std %d ta %d pd %d uA\n",
 		info->data.ac_charger_current,
 		info->data.ac_charger_input_current,
 		info->data.non_std_ac_charger_current,
-		info->data.ta_ac_charger_current);
+		info->data.ta_ac_charger_current,
+		info->data.pd_charger_current);
 #endif
 
 	/* sw jeita */

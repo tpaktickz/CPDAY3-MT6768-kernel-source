@@ -458,8 +458,28 @@ int mtk_pdc_get_setting(struct charger_manager *info, int *newvbus, int *newcur,
 
 	ret = charger_dev_get_ibus(info->chg1_dev, &ibus);
 	if (ret < 0) {
-		chr_err("[%s] get ibus fail, keep default voltage\n", __func__);
-		return -1;
+		/*
+		 * CPDAY3: upm6910 implements no IBUS ADC, so this always fails
+		 * and the whole PDC decision used to be abandoned.  The caller
+		 * then fell back to usb_charger_current_configured (500 mA) even
+		 * though the sink had already negotiated a 5 V/3 A contract -
+		 * that is what pinned charging at 500 mA once PD came up.
+		 *
+		 * Without a current measurement the buck/boost heuristics cannot
+		 * run, but the safe answer is still well defined: stay on the
+		 * PDO the source actually offered and take the current it
+		 * advertises.  VINDPM/AICL in the charger still trim the draw if
+		 * the port cannot really deliver that.
+		 */
+		idx = cap->selected_cap_idx;
+		if (idx < 0 || idx >= ADAPTER_CAP_MAX_NR)
+			idx = 0;
+		*newidx = idx;
+		*newvbus = cap->max_mv[idx];
+		*newcur = cap->ma[idx];
+		chr_err("[%s] get ibus fail, use PDO%d %dmV/%dmA\n",
+			__func__, idx, *newvbus, *newcur);
+		return 0;
 	}
 
 	if (info->data.parallel_vbus) {
