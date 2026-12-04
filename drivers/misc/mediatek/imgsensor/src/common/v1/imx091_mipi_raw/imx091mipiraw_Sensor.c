@@ -57,7 +57,6 @@
 
 static DEFINE_SPINLOCK(imgsensor_drv_lock);
 
-
 static struct imgsensor_info_struct imgsensor_info = {
 
 	/* IMX091_SENSOR_ID, chip id read back from register 0x0000 */
@@ -180,7 +179,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 	.mipi_settle_delay_mode = MIPI_SETTLEDELAY_MANUAL,
 	.sensor_output_dataformat = SENSOR_OUTPUT_FORMAT_RAW_R,
 	.mclk = 24,
-	.mipi_lane_num = SENSOR_MIPI_3_LANE,
+	.mipi_lane_num = SENSOR_MIPI_4_LANE,
 
 	/* write ids tried in order, terminated by 0xff (0x20 => 7-bit 0x10) */
 	.i2c_addr_table = {0x20, 0x34, 0xff},
@@ -1407,7 +1406,6 @@ static kal_uint32 open(void)
 	kal_uint8 retry = 2;
 	kal_uint32 sensor_id = 0;
 
-	pr_debug("imx091,MIPI 3LANE\n");
 	/* sensor have two i2c address 0x6c 0x6d & 0x21 0x20,
 	 * we should detect the module used i2c address
 	 */
