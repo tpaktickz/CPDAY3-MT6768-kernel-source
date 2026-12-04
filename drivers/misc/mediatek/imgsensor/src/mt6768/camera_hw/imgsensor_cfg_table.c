@@ -62,7 +62,13 @@ struct IMGSENSOR_HW_CFG imgsensor_custom_config[] = {
 			{IMGSENSOR_HW_ID_MCLK, IMGSENSOR_HW_PIN_MCLK},
 			{IMGSENSOR_HW_ID_REGULATOR, IMGSENSOR_HW_PIN_AVDD},
 			{IMGSENSOR_HW_ID_REGULATOR, IMGSENSOR_HW_PIN_DOVDD},
-			{IMGSENSOR_HW_ID_GPIO, IMGSENSOR_HW_PIN_DVDD},
+			/* The stock sequence for this slot never touches DVDD:
+			 * the front module only needs VCAMIO (1.8 V) and VCAMA2
+			 * (2.8 V), which is exactly what the stock HAL shows when
+			 * the front camera is up.  Keeping the mapping here does
+			 * not hurt, but no sequence entry refers to it.
+			 */
+			{IMGSENSOR_HW_ID_REGULATOR, IMGSENSOR_HW_PIN_DVDD},
 			{IMGSENSOR_HW_ID_GPIO, IMGSENSOR_HW_PIN_PDN},
 			{IMGSENSOR_HW_ID_GPIO, IMGSENSOR_HW_PIN_RST},
 			{IMGSENSOR_HW_ID_NONE, IMGSENSOR_HW_PIN_NONE},
@@ -624,6 +630,20 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 			{DVDD, Vol_1200, 0},
 			{PDN, Vol_High, 0},
 			{RST, Vol_High, 0}
+		},
+	},
+#endif
+#if defined(SP2508_MIPI_RAW)
+	{
+		SENSOR_DRVNAME_SP2508_MIPI_RAW,
+		{
+			{SensorMCLK, Vol_High, 0},
+			{PDN, Vol_Low, 10},
+			{DOVDD, Vol_1800, 1},
+			{AVDD, Vol_2800, 1},
+			{PDN, Vol_Low, 5},
+			{RST, Vol_Low, 5},
+			{RST, Vol_High, 10}
 		},
 	},
 #endif
