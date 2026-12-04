@@ -6,6 +6,8 @@
 // Author: Michael Hsiao <michael.hsiao@mediatek.com>
 
 #include <linux/module.h>
+#include <linux/of_platform.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/pm_runtime.h>
 #include <sound/pcm_params.h>
 #include <sound/soc.h>
@@ -75,6 +77,29 @@ static int mt6768_spk_i2s_in_type_get(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
+/*
+ * External speaker amplifier enable.
+ *
+ * The board feeds its loudspeaker PA from the codec's lineout and switches it
+ * with a single GPIO that the DT of mt6358_snd describes as the pinctrl states
+ * "ext_spk_en_h" / "ext_spk_en_l".  Nothing in the tree ever selected them, so
+ * the amp stayed in shutdown and playback was silent even though DAPM powered
+ * the whole codec path (mt_hp_event mux=1 LoudSPK, set_speaker_gain, ...).
+ */
+static struct pinctrl *spk_amp_pinctrl;
+static struct pinctrl_state *spk_amp_on;
+static struct pinctrl_state *spk_amp_off;
+
+static void mt6768_mt6358_spk_amp_power(int on)
+{
+	struct pinctrl_state *state = on ? spk_amp_on : spk_amp_off;
+
+	if (IS_ERR_OR_NULL(spk_amp_pinctrl) || IS_ERR_OR_NULL(state))
+		return;
+
+	pinctrl_select_state(spk_amp_pinctrl, state);
+}
+
 static int mt6768_mt6358_spk_amp_event(struct snd_soc_dapm_widget *w,
 				       struct snd_kcontrol *kcontrol,
 				       int event)
@@ -87,9 +112,11 @@ static int mt6768_mt6358_spk_amp_event(struct snd_soc_dapm_widget *w,
 	switch (event) {
 	case SND_SOC_DAPM_POST_PMU:
 		/* spk amp on control */
+		mt6768_mt6358_spk_amp_power(1);
 		break;
 	case SND_SOC_DAPM_PRE_PMD:
 		/* spk amp off control */
+		mt6768_mt6358_spk_amp_power(0);
 		break;
 	default:
 		break;
@@ -574,13 +601,19 @@ static struct snd_soc_dai_link mt6768_mt6358_dai_links[] = {
 	{
 		.name = "I2S1",
 		.cpu_dai_name = "I2S1",
-	#ifdef CONFIG_SND_SMARTPA_AW881XX_V1_3_0
-		.codec_dai_name = "aw881xx-aif-7-34",
-		.codec_name = "aw881xx_smartpa.7-0034",
-	#else
+		/* Keep the base link on the dummy codec.  A hardcoded
+		 * aw881xx_smartpa.7-0034 here is fatal when no smartpa is
+		 * detected: mtk_spk_update_dai_link() bails out early for
+		 * MTK_SPK_NOT_SMARTPA and never rewrites the name, so the
+		 * link keeps pointing at a component that does not exist
+		 * and snd_soc_register_card() fails with -EPROBE_DEFER
+		 * forever (no sound card at all, not even the headset).
+		 * With the dummy as the base, the card always registers and
+		 * mtk_spk_update_dai_link() replaces it when a real amp is
+		 * found.
+		 */
 		.codec_dai_name = "snd-soc-dummy-dai",
 		.codec_name = "snd-soc-dummy",
-	#endif
 		.no_pcm = 1,
 		.dpcm_playback = 1,
 		.ignore_suspend = 1,
@@ -589,13 +622,11 @@ static struct snd_soc_dai_link mt6768_mt6358_dai_links[] = {
 	{
 		.name = "I2S2",
 		.cpu_dai_name = "I2S2",
-	#ifdef CONFIG_SND_SMARTPA_AW881XX_V1_3_0
-		.codec_dai_name = "aw881xx-aif-7-34",
-		.codec_name = "aw881xx_smartpa.7-0034",
-	#else
+		/* See I2S1 above: base on the dummy codec so the card can
+		 * register when no smartpa is present.
+		 */
 		.codec_dai_name = "snd-soc-dummy-dai",
 		.codec_name = "snd-soc-dummy",
-	#endif
 		.no_pcm = 1,
 		.dpcm_capture = 1,
 		.ignore_suspend = 1,
@@ -789,6 +820,7 @@ static int mt6768_mt6358_dev_probe(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = &mt6768_mt6358_soc_card;
 	struct device_node *platform_node, *codec_node;
+	struct platform_device *codec_pdev;
 	int ret;
 	int i;
 
@@ -822,6 +854,34 @@ static int mt6768_mt6358_dev_probe(struct platform_device *pdev)
 		if (mt6768_mt6358_dai_links[i].codec_name)
 			continue;
 		mt6768_mt6358_dai_links[i].codec_of_node = codec_node;
+	}
+
+	/*
+	 * The speaker amp enable pin is described on the codec node, not on the
+	 * card node, so look the pinctrl states up there.
+	 */
+	codec_pdev = of_find_device_by_node(codec_node);
+	if (codec_pdev) {
+		spk_amp_pinctrl = devm_pinctrl_get(&codec_pdev->dev);
+		if (IS_ERR(spk_amp_pinctrl)) {
+			dev_warn(&pdev->dev, "no pinctrl on codec node %d\n",
+				 PTR_ERR(spk_amp_pinctrl));
+		} else {
+			spk_amp_on = pinctrl_lookup_state(spk_amp_pinctrl,
+							  "ext_spk_en_h");
+			spk_amp_off = pinctrl_lookup_state(spk_amp_pinctrl,
+							   "ext_spk_en_l");
+			if (IS_ERR(spk_amp_on) || IS_ERR(spk_amp_off)) {
+				dev_warn(&pdev->dev,
+					 "no ext_spk_en_* pinctrl states\n");
+			} else {
+				/* keep the amplifier muted until playback starts */
+				mt6768_mt6358_spk_amp_power(0);
+				dev_info(&pdev->dev, "ext spk amp pinctrl ready\n");
+			}
+		}
+	} else {
+		dev_warn(&pdev->dev, "codec device not found for spk amp\n");
 	}
 
 	card->dev = &pdev->dev;
