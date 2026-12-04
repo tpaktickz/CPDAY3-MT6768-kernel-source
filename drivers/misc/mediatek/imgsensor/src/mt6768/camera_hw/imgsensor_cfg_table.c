@@ -36,9 +36,20 @@ struct IMGSENSOR_HW_CFG imgsensor_custom_config[] = {
 		IMGSENSOR_I2C_DEV_0,
 		{
 			{IMGSENSOR_HW_ID_MCLK, IMGSENSOR_HW_PIN_MCLK},
-			{IMGSENSOR_HW_ID_GPIO, IMGSENSOR_HW_PIN_AVDD},
+			/* CPDAY3: this board only switches VCAMD through a pinctrl
+			 * state (cam0_vcamd_on/off); VCAMA and VCAMIO come from
+			 * regulators (cam0_vcama-supply / cam0_vcamio-supply in
+			 * kd_camera_hw1).  The donor table drove AVDD as a GPIO,
+			 * for which no pinctrl state exists here, so power-up
+			 * failed silently and every sensor NAKed.
+			 */
+			{IMGSENSOR_HW_ID_REGULATOR, IMGSENSOR_HW_PIN_AVDD},
 			{IMGSENSOR_HW_ID_REGULATOR, IMGSENSOR_HW_PIN_DOVDD},
-			{IMGSENSOR_HW_ID_GPIO, IMGSENSOR_HW_PIN_DVDD},
+			/* All three rails are regulators here: with the stock kernel
+			 * previewing, vcamio=1.8 V, vcamd=1.3 V and vcama1=2.8 V are
+			 * all enabled.  DVDD as a GPIO left vcamd off.
+			 */
+			{IMGSENSOR_HW_ID_REGULATOR, IMGSENSOR_HW_PIN_DVDD},
 			{IMGSENSOR_HW_ID_GPIO, IMGSENSOR_HW_PIN_PDN},
 			{IMGSENSOR_HW_ID_GPIO, IMGSENSOR_HW_PIN_RST},
 			{IMGSENSOR_HW_ID_NONE, IMGSENSOR_HW_PIN_NONE},

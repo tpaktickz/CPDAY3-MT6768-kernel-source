@@ -149,12 +149,18 @@ static enum IMGSENSOR_RETURN imgsensor_hw_power_sequence(
 		 * psensor_pwr->id[ppwr_info->pin]);
 		 */
 
-			if (pdev->set != NULL)
-				pdev->set(
+			if (pdev->set != NULL) {
+				int set_ret = pdev->set(
 				    pdev->pinstance,
 				    sensor_idx,
 				    ppwr_info->pin,
 				    ppwr_info->pin_state_on);
+
+				pr_info("cpday3 pwr: idx %d pin %d hw_id %d -> ret %d\n",
+					sensor_idx, ppwr_info->pin,
+					psensor_pwr->id[ppwr_info->pin],
+					set_ret);
+			}
 
 			mdelay(ppwr_info->pin_on_delay);
 		}

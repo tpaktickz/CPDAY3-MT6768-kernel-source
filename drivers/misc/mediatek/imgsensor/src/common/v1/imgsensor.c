@@ -460,15 +460,17 @@ imgsensor_sensor_close(struct IMGSENSOR_SENSOR *psensor)
  */
 static void cpday3_cam_i2c_scan(const char *tag)
 {
-	static const u16 addrs[] = { 0x10, 0x20, 0x2d, 0x37, 0x5a, 0x6e };
+	static const u16 addrs[] = { 0x10, 0x1a, 0x20, 0x2d, 0x37, 0x5a, 0x6e };
 	struct i2c_adapter *adap[2];
 	int i, j;
 
 	adap[0] = i2c_get_adapter(2);
 	adap[1] = i2c_get_adapter(4);
 
-	for (i = 0; i < ARRAY_SIZE(addrs); i++) {
-		for (j = 0; j < 2; j++) {
+	for (j = 0; j < 2; j++) {
+		if (!adap[j])
+			continue;
+		for (i = 0; i < ARRAY_SIZE(addrs); i++) {
 			u8 reg = 0x00, val = 0;
 			struct i2c_msg msg[2] = {
 				{ .addr = addrs[i], .flags = 0,
@@ -476,13 +478,11 @@ static void cpday3_cam_i2c_scan(const char *tag)
 				{ .addr = addrs[i], .flags = I2C_M_RD,
 				  .len = 1, .buf = &val },
 			};
-			int rc;
+			int rc = i2c_transfer(adap[j], msg, 2);
 
-			if (!adap[j])
-				continue;
-			rc = i2c_transfer(adap[j], msg, 2);
-			pr_info("cpday3 cam[%s]: i2c-%d 0x%02x -> %d val=0x%02x\n",
-				tag, j ? 4 : 2, addrs[i], rc, val);
+			if (rc == 2)
+				pr_info("cpday3 cam[%s]: i2c-%d ACK 0x%02x val=0x%02x\n",
+					tag, j ? 4 : 2, addrs[i], val);
 		}
 	}
 
