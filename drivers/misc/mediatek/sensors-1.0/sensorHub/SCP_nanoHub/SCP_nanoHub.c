@@ -1295,8 +1295,20 @@ static int sensor_send_timestamp_wake_locked(void)
 	pr_debug("sync ap boottime=%lld\n", now_time);
 	len = sizeof(req.set_config_req);
 	err = scp_sensorHub_req_send(&req, &len, 1);
-	if (err < 0)
-		pr_err("scp_sensorHub_req_send fail!\n");
+	if (err < 0) {
+		/* This board's SCP firmware answers SENSOR_HUB_SET_TIMESTAMP
+		 * with a non-zero errCode, so the 10 s resync always fails.
+		 * Sensor data keeps flowing, only the timestamp offset stays
+		 * as it was, so report it once instead of every period.
+		 */
+		static bool warned;
+
+		if (!warned) {
+			warned = true;
+			pr_info("timestamp sync rejected by SCP (%d), not retrying loudly\n",
+				err);
+		}
+	}
 	return err;
 }
 
