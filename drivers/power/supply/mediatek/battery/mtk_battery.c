@@ -466,23 +466,18 @@ static int battery_get_property(struct power_supply *psy,
 		if (b_ischarging == false)
 			fgcurrent = 0 - fgcurrent;
 
-		/* fgauge_read_current() (PMIC FG, e.g. mt6357_gauge.c) returns
-		 * milliamps: its own trace prints "current(charging) = %d mA",
-		 * and time_to_full_now below divides remain_mah by fgcurrent,
-		 * which only balances if fgcurrent is mA. sysfs/Android want
-		 * microamps, so the scale is 1000, not 100.
-		 *
-		 * The vendor used *100 here, i.e. 10x too small. Besides being
-		 * visibly wrong, it keeps the value inside the band that
-		 * userspace heuristics (AnTuTu et al.) read as "mA", so a
-		 * 0.25 A taper got displayed as "24 A / 105 W". Scaling to real
-		 * microamps puts the value back in the expected range.
+		/* fgauge_read_current() returns 0.1 mA units despite its trace
+		 * saying "%d mA" (MTK label sloppiness - the sibling debugfs
+		 * node below prints the same value as ".1mA"), so *100 is the
+		 * correct 0.1mA -> uA scale. Verified physically: at 52% on a
+		 * PC port the pack rose 1% (29 mAh) in 142 s, i.e. ~0.75 A,
+		 * and an earlier boot-time sample of -4.1 A here would have
+		 * been 1.4C discharge. *1000 makes everything 10x too large.
 		 */
-		val->intval = fgcurrent * 1000;
+		val->intval = fgcurrent * 100;
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_AVG:
-		/* gauge_get_average_current() is mA as well (same hw path). */
-		val->intval = battery_get_bat_avg_current() * 1000;
+		val->intval = battery_get_bat_avg_current() * 100;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL:
 		val->intval =
