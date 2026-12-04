@@ -96,10 +96,6 @@ typedef int (*ipi_handler_t)(void *data,
  *                      handle RV40 video decoder job, and vice versa.
  *                      Decode output format is always MT21 no matter what
  *                      the input format is.
- * @IPI_VDEC_AV1:       The interrupt from vcu is to notify kernel to
- *                      handle AV1 video decoder job, and vice versa.
- *                      Decode output format is always MT21 no matter what
- *                      the input format is.
  * @IPI_VENC_COMMON:    The interrupt from vcu is to notify kernel to
  *                      handle video codecs job, and vice versa.
  * @IPI_VENC_H264:      The interrupt from vcu is to notify kernel to
@@ -119,12 +115,22 @@ typedef int (*ipi_handler_t)(void *data,
  * @IPI_MAX:            The maximum IPI number
  */
 
+/*
+ * IMPORTANT: the numbering is an ABI with the vendor's /vendor/bin/vpud.
+ * That daemon is built for the stock kernel and only listens on the IPI
+ * channels of the stock enum, i.e. IPI_VENC_COMMON == 14 (verified from the
+ * stock Image: vcu_ipi_register() uses "cmp w1, #0xd / cset hi" to pick the
+ * VENC instance, so everything above 13 belongs to the encoder side).
+ * HEIF and AV1 channels do not exist in the stock ABI - adding them here
+ * shifts the whole encoder block by two and the daemon never answers
+ * AP_IPIMSG_ENC_QUERY_CAP ("vcu ipi 16 ack time out").  Keep the layout below
+ * byte-for-byte compatible with the stock kernel.
+ */
 enum ipi_id {
 	IPI_VCU_INIT = 0,
 	IPI_VDEC_COMMON,
 	IPI_VDEC_H264,
 	IPI_VDEC_H265,
-	IPI_VDEC_HEIF,
 	IPI_VDEC_VP8,
 	IPI_VDEC_VP9,
 	IPI_VDEC_MPEG4,
@@ -135,7 +141,6 @@ enum ipi_id {
 	IPI_VDEC_WMV,
 	IPI_VDEC_RV30,
 	IPI_VDEC_RV40,
-	IPI_VDEC_AV1,
 	IPI_VENC_COMMON,
 	IPI_VENC_H264,
 	IPI_VENC_H265,

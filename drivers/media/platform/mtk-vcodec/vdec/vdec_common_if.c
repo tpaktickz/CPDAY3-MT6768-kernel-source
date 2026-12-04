@@ -111,7 +111,11 @@ static int vdec_init(struct mtk_vcodec_ctx *ctx, unsigned long *h_vdec)
 		inst->vcu.id = IPI_VDEC_H265;
 		break;
 	case V4L2_PIX_FMT_HEIF:
-		inst->vcu.id = IPI_VDEC_HEIF;
+		/* No dedicated channel in the stock vpud ABI (see mtk_vcu.h):
+		 * HEIF stills share the generic decoder channel, the codec type
+		 * travels inside the IPI payload.
+		 */
+		inst->vcu.id = IPI_VDEC_COMMON;
 		break;
 	case V4L2_PIX_FMT_VP8:
 		inst->vcu.id = IPI_VDEC_VP8;
@@ -149,7 +153,8 @@ static int vdec_init(struct mtk_vcodec_ctx *ctx, unsigned long *h_vdec)
 		inst->vcu.id = IPI_VDEC_RV40;
 		break;
 	case V4L2_PIX_FMT_AV1:
-		inst->vcu.id = IPI_VDEC_AV1;
+		/* Same as HEIF: the stock ABI has no AV1 channel. */
+		inst->vcu.id = IPI_VDEC_COMMON;
 		break;
 	default:
 		mtk_vcodec_err(inst, "%s no fourcc", __func__);
