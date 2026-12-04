@@ -130,6 +130,11 @@ static int battery_in_data[1] = { 0 };
 static int battery_out_data[1] = { 0 };
 static bool g_ADC_Cali;
 
+/* 8 A in 0.1 mA units.  The pack is ~2.9 Ah and the charger input is limited
+ * to 3 A, so anything beyond this is a saturated FG sample, not a reading.
+ */
+#define FG_CURRENT_CLAMP_01MA	80000
+
 static enum power_supply_property battery_props[] = {
 	POWER_SUPPLY_PROP_STATUS,
 	POWER_SUPPLY_PROP_HEALTH,
@@ -139,6 +144,8 @@ static enum power_supply_property battery_props[] = {
 	POWER_SUPPLY_PROP_CAPACITY,
 	POWER_SUPPLY_PROP_CURRENT_NOW,
 	POWER_SUPPLY_PROP_CURRENT_AVG,
+	POWER_SUPPLY_PROP_CURRENT_MAX,
+	POWER_SUPPLY_PROP_VOLTAGE_MAX,
 	POWER_SUPPLY_PROP_VOLTAGE_NOW,
 	POWER_SUPPLY_PROP_CHARGE_FULL,
 	POWER_SUPPLY_PROP_CHARGE_COUNTER,
@@ -462,9 +469,22 @@ static int battery_get_property(struct power_supply *psy,
    //prize-add cw2015-pengzhipeng-20171122-end
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_NOW:
+		fgcurrent = 0;
 		b_ischarging = gauge_get_current(&fgcurrent);
 		if (b_ischarging == false)
 			fgcurrent = 0 - fgcurrent;
+
+		/* FG_CURRENT_OUT saturates at 0x7FFF, and the FG is re-initialised
+		 * while a cable is being inserted.  That sample maps through
+		 * UNIT_FGCURRENT * 100 / r_fg_value to tens of amps, which is the
+		 * ">100 W for the first seconds after plug-in" spike users see.
+		 * Nothing in this design can exceed the 3 A input limit, so clamp
+		 * the reported value instead of publishing a saturated register.
+		 */
+		if (fgcurrent > FG_CURRENT_CLAMP_01MA)
+			fgcurrent = FG_CURRENT_CLAMP_01MA;
+		else if (fgcurrent < -FG_CURRENT_CLAMP_01MA)
+			fgcurrent = -FG_CURRENT_CLAMP_01MA;
 
 		/* fgauge_read_current() returns 0.1 mA units despite its trace
 		 * saying "%d mA" (MTK label sloppiness - the sibling debugfs
@@ -475,6 +495,17 @@ static int battery_get_property(struct power_supply *psy,
 		 * been 1.4C discharge. *1000 makes everything 10x too large.
 		 */
 		val->intval = fgcurrent * 100;
+		break;
+	case POWER_SUPPLY_PROP_CURRENT_MAX:
+		/* Ceiling the charger may apply to the battery.  healthd turns
+		 * this plus VOLTAGE_MAX into the "max charging wattage" it uses
+		 * for the charging-time estimate; without it the value is 0 and
+		 * Android reports "charging slowly" forever.
+		 */
+		val->intval = 3000000;
+		break;
+	case POWER_SUPPLY_PROP_VOLTAGE_MAX:
+		val->intval = 5000000;
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_AVG:
 		val->intval = battery_get_bat_avg_current() * 100;

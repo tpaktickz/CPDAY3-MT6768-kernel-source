@@ -368,6 +368,13 @@ int upm6910_set_input_current_limit(struct upm6910 *upm, int curr)
 	if (curr < REG00_IINLIM_BASE)
 		curr = REG00_IINLIM_BASE;
 
+	/* Remember what was actually programmed: POWER_SUPPLY_PROP_CURRENT_MAX
+	 * reads this back, and until now only a userspace write to it updated
+	 * the field, so sysfs kept reporting the 500 mA default even when the
+	 * policy had programmed 3 A.
+	 */
+	upm->input_current_limit = curr;
+
 	val = (curr - REG00_IINLIM_BASE) / REG00_IINLIM_LSB;
 	return upm6910_update_bits(upm, UPM6910_REG_00, REG00_IINLIM_MASK,
 				   val << REG00_IINLIM_SHIFT);
