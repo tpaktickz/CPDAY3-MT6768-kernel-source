@@ -23,7 +23,6 @@ else
 	######################################
 # separate mt6833 from family mt6853
 ifeq (y, $(filter y, $(CONFIG_MACH_MT6833)))
-	obj-$(CONFIG_MTK_FB) += mt6833/
 else
 	obj-$(CONFIG_MTK_FB) += $(subst ",,$(CONFIG_MTK_PLATFORM))/
 endif

@@ -207,5 +207,3 @@ config MALI_PRFCNT_SET_SECONDARY
 
 	  If unsure, say N.
 
-source "drivers/gpu/arm/midgard/platform/Kconfig"
-source "drivers/gpu/arm/midgard/tests/Kconfig"

@@ -1,7 +1,4 @@
 obj-$(CONFIG_PRIZE_LCD_BIAS) += lcd_bias/
-obj-$(CONFIG_PRIZE_HALL) += hall/
-obj-$(CONFIG_PRIZE_TORCH) += torch/
-obj-$(CONFIG_PRIZE_BAROMETER_H5804) += h5804/
 obj-$(CONFIG_PRIZE_FM_ANT_SWITCH) += fm_ant/
 
 #prize added by chenjiaxi, prize_dual_camera driver, 20190111-start

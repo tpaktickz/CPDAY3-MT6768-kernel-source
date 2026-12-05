@@ -280,5 +280,3 @@ config MALI_PRFCNT_SET_SECONDARY_VIA_DEBUG_FS
 
 	  If unsure, say N.
 
-source "drivers/gpu/arm/midgard/platform/Kconfig"
-source "drivers/gpu/arm/midgard/tests/Kconfig"

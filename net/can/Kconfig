@@ -51,6 +51,5 @@ config CAN_GW
 	  They can be modified with AND/OR/XOR/SET operations as configured
 	  by the netlink configuration interface known e.g. from iptables.
 
-source "drivers/net/can/Kconfig"
 
 endif
