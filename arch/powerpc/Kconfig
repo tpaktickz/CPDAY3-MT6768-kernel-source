@@ -1003,7 +1003,6 @@ config PCI_8260
 
 source "drivers/pci/Kconfig"
 
-source "drivers/pcmcia/Kconfig"
 
 config HAS_RAPIDIO
 	bool
@@ -1024,7 +1023,6 @@ config FSL_RIO
 	  Include support for RapidIO controller on Freescale embedded
 	  processors (MPC8548, MPC8641, etc).
 
-source "drivers/rapidio/Kconfig"
 
 endmenu
 

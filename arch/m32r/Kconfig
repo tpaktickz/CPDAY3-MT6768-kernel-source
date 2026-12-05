@@ -393,7 +393,6 @@ source "drivers/pci/Kconfig"
 config ISA
 	bool
 
-source "drivers/pcmcia/Kconfig"
 
 endmenu
 

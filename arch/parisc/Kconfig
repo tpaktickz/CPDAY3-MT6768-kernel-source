@@ -343,7 +343,6 @@ config NR_CPUS
 endmenu
 
 
-source "drivers/parisc/Kconfig"
 
 
 menu "Executable file formats"

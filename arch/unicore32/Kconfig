@@ -134,7 +134,6 @@ config PCI
 
 source "drivers/pci/Kconfig"
 
-source "drivers/pcmcia/Kconfig"
 
 endmenu
 

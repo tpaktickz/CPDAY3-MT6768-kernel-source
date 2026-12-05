@@ -268,7 +268,6 @@ config PCI
 
 source "drivers/pci/Kconfig"
 
-source "drivers/pcmcia/Kconfig"
 
 menu "MN10300 internal serial options"
 

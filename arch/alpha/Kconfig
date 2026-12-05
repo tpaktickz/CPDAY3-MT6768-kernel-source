@@ -700,7 +700,6 @@ config HZ
 source "drivers/pci/Kconfig"
 source "drivers/eisa/Kconfig"
 
-source "drivers/pcmcia/Kconfig"
 
 config SRM_ENV
 	tristate "SRM environment through procfs"

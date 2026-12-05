@@ -352,7 +352,6 @@ config RESERVE_DMA_COHERENT
 
 source "drivers/pci/Kconfig"
 
-source "drivers/pcmcia/Kconfig"
 
 menu "Power management options"
 

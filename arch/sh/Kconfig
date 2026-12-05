@@ -880,7 +880,6 @@ config PCI_DOMAINS
 
 source "drivers/pci/Kconfig"
 
-source "drivers/pcmcia/Kconfig"
 
 endmenu
 

@@ -1335,7 +1335,6 @@ source "drivers/Kconfig"
 
 source "drivers/firmware/Kconfig"
 
-source "drivers/acpi/Kconfig"
 
 source "fs/Kconfig"
 

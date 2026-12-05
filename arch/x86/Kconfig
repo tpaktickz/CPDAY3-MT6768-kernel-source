@@ -2404,7 +2404,6 @@ config ARCH_HIBERNATION_HEADER
 
 source "kernel/power/Kconfig"
 
-source "drivers/acpi/Kconfig"
 
 source "drivers/sfi/Kconfig"
 
@@ -2795,7 +2794,6 @@ config AMD_NB
 	def_bool y
 	depends on CPU_SUP_AMD && PCI
 
-source "drivers/pcmcia/Kconfig"
 
 config RAPIDIO
 	tristate "RapidIO support"
@@ -2805,7 +2803,6 @@ config RAPIDIO
 	  If enabled this option will include drivers and the core
 	  infrastructure code to support RapidIO interconnect devices.
 
-source "drivers/rapidio/Kconfig"
 
 config X86_SYSFB
 	bool "Mark VGA/VBE/EFI FB as generic system framebuffer"
