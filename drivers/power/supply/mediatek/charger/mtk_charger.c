@@ -3108,7 +3108,7 @@ static ssize_t show_chg2_exist(struct device *dev, struct device_attribute *attr
 {
 	return sprintf(buf, "%u\n", is_chg2_exist);
 }
-static DEVICE_ATTR(chg2_exist, 0664, show_chg2_exist, NULL);
+static DEVICE_ATTR(chg2_exist, 0444, show_chg2_exist, NULL);
 #endif
 //add by mahuiyin 20190410 end
 //prize add by sunshuai 2020-0407 for Charging restrictions start
