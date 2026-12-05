@@ -1113,13 +1113,26 @@ static bool upm6910_update_chg_type_psy(struct upm6910 *upm)
 		online = 0;
 	}
 
-	val.intval = online;
-	power_supply_set_property(psy, POWER_SUPPLY_PROP_ONLINE, &val);
-	val.intval = type;
-	power_supply_set_property(psy, POWER_SUPPLY_PROP_CHARGE_TYPE,
-				  &val);
-	upm->last_chg_type = type;
-	upm->last_online = online;
+	/*
+	 * Only propagate real changes: the polling work re-reads the VBUS
+	 * state every 2 s, and re-setting the same ONLINE/CHARGE_TYPE on
+	 * the "charger" supply makes mt_charger_set_property() re-run
+	 * mt_usb_connect()/mt_usb_disconnect() and power_supply_changed()
+	 * for the AC and USB supplies on every poll, which churns the USB
+	 * gadget and wakes up every battery-state listener every 2 s.
+	 */
+	if (online != upm->last_online) {
+		val.intval = online;
+		power_supply_set_property(psy, POWER_SUPPLY_PROP_ONLINE, &val);
+		upm->last_online = online;
+	}
+
+	if (type != upm->last_chg_type) {
+		val.intval = type;
+		power_supply_set_property(psy, POWER_SUPPLY_PROP_CHARGE_TYPE,
+					  &val);
+		upm->last_chg_type = type;
+	}
 
 	power_supply_put(psy);
 
