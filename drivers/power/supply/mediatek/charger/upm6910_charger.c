@@ -903,6 +903,14 @@ static struct upm6910_platform_data *upm6910_parse_dt(struct device_node *np,
 		pdata->vac_ovp = 6500;
 		pr_err("Failed to read node of upm,upm6910,vac-ovp-threshold\n");
 	}
+	/*
+	 * The board descriptor pins the input OVP at 6.5 V, which refuses a
+	 * PD source offering 9 V.  REG06 supports 10.5 V and the front-end is
+	 * built for it, so keep 5 V operation as is but let a PD contract
+	 * raise VBUS without tripping the OVP comparator.
+	 */
+	if (pdata->vac_ovp < VAC_OVP_10500)
+		pdata->vac_ovp = VAC_OVP_10500;
 
 	return pdata;
 }
