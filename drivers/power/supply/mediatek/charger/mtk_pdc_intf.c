@@ -17,6 +17,12 @@
 #include "mtk_charger_intf.h"
 
 #define PD_VBUS_IR_DROP_THRESHOLD 1200
+/*
+ * Highest VBUS the CPDAY3 front-end can take from a PD source.  upm6910's
+ * input OVP is programmed to 10.5 V, so 9 V is the tallest fixed PDO we may
+ * safely pick; the 15 V/20 V PDOs a 65 W source advertises are out of reach.
+ */
+#define PDC_MAX_SELECT_MV 9000
 
 void mtk_pdc_plugout(struct charger_manager *info)
 {
@@ -474,6 +480,27 @@ int mtk_pdc_get_setting(struct charger_manager *info, int *newvbus, int *newcur,
 		idx = cap->selected_cap_idx;
 		if (idx < 0 || idx >= ADAPTER_CAP_MAX_NR)
 			idx = 0;
+		/*
+		 * The sink may have offered several fixed PDOs.  Pick the
+		 * highest one the front-end can take instead of blindly
+		 * staying on the first (5 V) PDO, so a PD source advertising
+		 * 9 V is not pinned to 5 V forever.  max_charger_voltage is
+		 * not usable as the bound here: it defaults to 6.5 V while
+		 * the SW OVP is armed.
+		 */
+		{
+			int i, best = -1;
+
+			for (i = 0; i < cap->nr; i++) {
+				if (cap->max_mv[i] > PDC_MAX_SELECT_MV)
+					continue;
+				if (best < 0 ||
+				    cap->max_mv[i] > cap->max_mv[best])
+					best = i;
+			}
+			if (best >= 0)
+				idx = best;
+		}
 		*newidx = idx;
 		*newvbus = cap->max_mv[idx];
 		*newcur = cap->ma[idx];
@@ -604,4 +631,3 @@ bool mtk_pdc_init(struct charger_manager *info)
 
 	return true;
 }
-
