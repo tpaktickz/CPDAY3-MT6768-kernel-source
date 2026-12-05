@@ -22,6 +22,10 @@
 #include "fm_dbg.h"
 #include "fm_err.h"
 
+#ifdef MT6631_FM
+#include "fm_builtin_fw_mt6631.h"
+#endif
+
 static struct fm_file_read_data g_file_read_data;
 
 int file_read_thread(void *arg)
@@ -34,6 +38,22 @@ int file_read_thread(void *arg)
 
 	data->ret = request_firmware(&fw, data->filename, NULL);
 	if (data->ret) {
+#ifdef MT6631_FM
+		const unsigned char *bfw;
+		unsigned int bsize;
+
+		bfw = fm_builtin_fw_lookup((const char *)data->filename,
+					   &bsize);
+		if (bfw && data->len >= bsize) {
+			memcpy(data->dst, bfw, bsize);
+			WCN_DBG(FM_NTC | CHIP,
+				"use builtin firmware \"%s\" size %u\n",
+				data->filename, bsize);
+			data->ret = bsize;
+			complete(&data->comp);
+			return 0;
+		}
+#endif
 		WCN_DBG(FM_ERR | CHIP, "Failed to load firmware \"%s\"\n",
 			data->filename);
 		release_firmware(fw);
